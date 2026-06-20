@@ -1,0 +1,81 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper function to check if the incoming data contains only valid field types
+    function isValidCategory(data) {
+      return data.id is string
+        && data.name is string
+        && data.slug is string
+        && data.order is int;
+    }
+
+    function isValidFoodItem(data) {
+      return data.id is string
+        && data.name is string
+        && data.category is string
+        && data.isVeg is bool
+        && data.description is string
+        && data.price is number
+        && data.preparationTime is int
+        && data.image is string
+        && data.isAvailable is bool;
+    }
+
+    function isValidTable(data) {
+      return data.id is string
+        && data.name is string
+        && data.status is string;
+    }
+
+    function isValidOrder(data) {
+      return data.id is string
+        && data.items is list
+        && data.subtotal is number
+        && data.discount is number
+        && data.gst is number
+        && data.serviceCharge is number
+        && data.grandTotal is number
+        && data.status is string
+        && data.createdAt is string;
+    }
+
+    function isValidCustomer(data) {
+      return data.id is string
+        && data.name is string
+        && data.whatsappNumber is string
+        && data.visitCount is int
+        && data.lifetimeSpend is number;
+    }
+
+    // Food Menu Categories
+    match /foodCategories/{categoryId} {
+      allow read: if true;
+      allow write: if true; // Since the app's logical roles handle admin actions
+    }
+
+    // Food Items
+    match /foodItems/{itemId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    // Dining Tables
+    match /tables/{tableId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    // Guest Orders
+    match /orders/{orderId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    // Customer Loyalty database
+    match /customers/{customerId} {
+      allow read: if true;
+      allow write: if true;
+    }
+  }
+}

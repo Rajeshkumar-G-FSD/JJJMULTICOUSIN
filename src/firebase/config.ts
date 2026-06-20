@@ -4,18 +4,18 @@ import { getFirestore, doc, getDocFromServer } from "firebase/firestore";
 
 // Your web app's Firebase configuration
 const firebaseConfig = {
-  apiKey: "AIzaSyDRNwpqZL1sT9lEt5ODXUd051kOdf76rNM",
-  authDomain: "jjrestaurant.firebaseapp.com",
-  projectId: "jjrestaurant",
-  storageBucket: "jjrestaurant.firebasestorage.app",
-  messagingSenderId: "954838591214",
-  appId: "1:954838591214:web:0e211b94b274d2e89235ff",
-  measurementId: "G-PMJQK2FWMK"
+  apiKey: "AIzaSyDFyHCcPB2A0oFb2MthdvSkk71XuK-Pg5M",
+  authDomain: "southern-resolver-vcf5x.firebaseapp.com",
+  projectId: "southern-resolver-vcf5x",
+  storageBucket: "southern-resolver-vcf5x.firebasestorage.app",
+  messagingSenderId: "103166179232",
+  appId: "1:103166179232:web:25458f3a8bfaf429a0d6c5",
+  measurementId: ""
 };
 
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app);
+export const db = getFirestore(app, "ai-studio-5344a7bd-00cb-4968-b974-350ad70d1a32");
 export const auth = getAuth(app);
 
 // Error Handling Schema

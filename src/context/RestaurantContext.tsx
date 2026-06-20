@@ -103,7 +103,7 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const [notifications, setNotifications] = useState<{ id: string; message: string; type: 'success' | 'error' | 'info' }[]>([]);
 
   const addNotification = (message: string, type: 'success' | 'error' | 'info') => {
-    const id = Date.now().toString();
+    const id = `${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
     setNotifications(prev => [...prev, { id, message, type }]);
     setTimeout(() => {
       setNotifications(prev => prev.filter(n => n.id !== id));
