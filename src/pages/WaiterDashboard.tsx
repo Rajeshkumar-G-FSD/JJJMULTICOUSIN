@@ -39,6 +39,30 @@ export const WaiterDashboard: React.FC = () => {
   const [loyaltyPhone, setLoyaltyPhone] = useState<string>("");
   const [searchedCustomer, setSearchedCustomer] = useState<any>(null);
 
+  // Table manual release passcode protection states
+  const [showReleaseModal, setShowReleaseModal] = useState<boolean>(false);
+  const [releasePasscode, setReleasePasscode] = useState<string>("");
+  const [tableToRelease, setTableToRelease] = useState<string | null>(null);
+
+  const handleManualReleaseConfirm = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (releasePasscode === "1234") {
+      try {
+        if (tableToRelease) {
+          await releaseTable(tableToRelease);
+          addNotification("Table released successfully by Waiter POS code!", "success");
+        }
+        setShowReleaseModal(false);
+        setReleasePasscode("");
+        setTableToRelease(null);
+      } catch (err) {
+        addNotification("Failed to release table.", "error");
+      }
+    } else {
+      addNotification("Invalid passcode! Only authorized Waiters can release standard booked tables.", "error");
+    }
+  };
+
   // Checkout overlay state
   const [showCheckoutModal, setShowCheckoutModal] = useState<boolean>(false);
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'upi' | 'card' | 'split'>('cash');
@@ -346,8 +370,12 @@ export const WaiterDashboard: React.FC = () => {
                 ) : (
                   <div className="grid grid-cols-2 gap-2 mt-3.5">
                     <button 
-                      onClick={() => releaseTable(selectedTable.id)}
-                      className="bg-gray-100 hover:bg-gray-200 text-gray-600 p-2.5 rounded-xl text-xs font-bold transition-all"
+                      onClick={() => {
+                        setTableToRelease(selectedTable.id);
+                        setReleasePasscode("");
+                        setShowReleaseModal(true);
+                      }}
+                      className="bg-gray-100 hover:bg-gray-200 text-gray-600 p-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer"
                     >
                       Release
                     </button>
@@ -803,6 +831,106 @@ export const WaiterDashboard: React.FC = () => {
             >
               <Printer className="w-4 h-4" /> Trigger System Print Block
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Manual Table Release Passcode Verification Modal */}
+      {showReleaseModal && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-md z-[99999] flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-brand-border animate-in zoom-in-95 duration-200 text-gray-800">
+            <div className="text-center mb-5">
+              <div className="w-12 h-12 bg-rose-50 rounded-2xl mx-auto flex items-center justify-center text-brand-primary mb-3 shadow-md">
+                <Lock className="w-6 h-6" />
+              </div>
+              <h3 className="font-serif text-lg font-bold text-gray-900 tracking-tight">
+                Waiter Verification Required
+              </h3>
+              <p className="text-gray-500 text-xs mt-1">
+                Enter your 4-digit passcode to release <strong>{tables.find(t => t.id === tableToRelease)?.name || "Table"}</strong>.
+              </p>
+            </div>
+
+            <form onSubmit={handleManualReleaseConfirm} className="space-y-4">
+              <div>
+                <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 font-mono text-center">
+                  Pin Entry
+                </label>
+                <input 
+                  type="password" 
+                  value={releasePasscode}
+                  onChange={(e) => setReleasePasscode(e.target.value)}
+                  placeholder="••••"
+                  maxLength={4}
+                  required
+                  autoFocus
+                  className="w-full bg-gray-50 border border-brand-border py-3 px-4 rounded-xl text-center text-xl font-bold tracking-widest text-gray-800 focus:outline-none focus:ring-2 focus:ring-brand-primary/20 animate-pulse"
+                />
+              </div>
+
+              {/* Digital PIN Pad interface for touch friendliness */}
+              <div className="grid grid-cols-3 gap-2 max-w-[240px] mx-auto py-2">
+                {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((num) => (
+                  <button
+                    key={num}
+                    type="button"
+                    onClick={() => {
+                      if (releasePasscode.length < 4) {
+                        setReleasePasscode(prev => prev + num);
+                      }
+                    }}
+                    className="w-12 h-12 rounded-full border border-gray-150 hover:bg-rose-50 active:scale-95 flex items-center justify-center font-bold text-gray-700 text-sm transition-all mx-auto cursor-pointer"
+                  >
+                    {num}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setReleasePasscode("")}
+                  className="w-12 h-12 rounded-full border border-gray-150 hover:bg-gray-150 flex items-center justify-center font-bold text-red-650 text-xs transition-all mx-auto cursor-pointer"
+                >
+                  Clear
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (releasePasscode.length < 4) {
+                      setReleasePasscode(prev => prev + "0");
+                    }
+                  }}
+                  className="w-12 h-12 rounded-full border border-gray-150 hover:bg-rose-50 active:scale-95 flex items-center justify-center font-bold text-gray-700 text-sm transition-all mx-auto cursor-pointer"
+                >
+                  0
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReleasePasscode(prev => prev.slice(0, -1))}
+                  className="w-12 h-12 rounded-full border border-gray-150 hover:bg-gray-150 flex items-center justify-center font-bold text-gray-600 text-[10px] transition-all mx-auto cursor-pointer"
+                >
+                  Back
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 pt-2">
+                <button 
+                  type="button"
+                  onClick={() => {
+                    setShowReleaseModal(false);
+                    setReleasePasscode("");
+                    setTableToRelease(null);
+                  }}
+                  className="bg-gray-100 hover:bg-gray-200 text-gray-600 font-semibold py-2.5 rounded-xl text-xs transition-colors cursor-pointer"
+                >
+                  Dismiss
+                </button>
+                <button 
+                  type="submit"
+                  className="bg-gradient-brand text-white font-bold py-2.5 rounded-xl text-xs shadow-md cursor-pointer"
+                >
+                  Authorize PIN
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

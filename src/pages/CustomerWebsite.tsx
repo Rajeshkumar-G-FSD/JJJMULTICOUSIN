@@ -16,6 +16,7 @@ export const CustomerWebsite: React.FC = () => {
     updateCartQuantity,
     clearCart,
     reserveTable,
+    releaseTable,
     language,
     setLanguage,
     darkMode,
@@ -28,6 +29,51 @@ export const CustomerWebsite: React.FC = () => {
 
   const [activeCategory, setActiveCategory] = useState<string>("All");
   const [vegOnly, setVegOnly] = useState<boolean>(false);
+
+  // Seated Table active state tracking
+  const [bookedTableId, setBookedTableId] = useState<string | null>(() => {
+    return localStorage.getItem('booked_table_id') || null;
+  });
+  const [bookedCustomerName, setBookedCustomerName] = useState<string | null>(() => {
+    return localStorage.getItem('booked_customer_name') || null;
+  });
+  const [showCustomerReleaseModal, setShowCustomerReleaseModal] = useState<boolean>(false);
+  const [releaseModalCode, setReleaseModalCode] = useState<string>("");
+
+  // Clean local state if the table status is set to available on Firestore
+  React.useEffect(() => {
+    if (bookedTableId) {
+      const activeT = tables.find(t => t.id === bookedTableId);
+      if (!activeT || activeT.status === 'available') {
+        localStorage.removeItem('booked_table_id');
+        localStorage.removeItem('booked_customer_name');
+        setBookedTableId(null);
+        setBookedCustomerName(null);
+      }
+    }
+  }, [tables, bookedTableId]);
+
+  const handleCustomerReleaseConfirm = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (releaseModalCode === "1234") {
+      try {
+        if (bookedTableId) {
+          await releaseTable(bookedTableId);
+        }
+        localStorage.removeItem('booked_table_id');
+        localStorage.removeItem('booked_customer_name');
+        setBookedTableId(null);
+        setBookedCustomerName(null);
+        setShowCustomerReleaseModal(false);
+        setReleaseModalCode("");
+        addNotification("Table released successfully by Waiter POS Authority!", "success");
+      } catch (err) {
+        addNotification("Failed to release table.", "error");
+      }
+    } else {
+      addNotification("Invalid Waiter Passcode! Table release denied.", "error");
+    }
+  };
   const [nonVegOnly, setNonVegOnly] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>("");
 
@@ -153,6 +199,12 @@ export const CustomerWebsite: React.FC = () => {
         persons: Number(resPersons),
         notes: resNotes
       });
+      localStorage.setItem('booked_table_id', resTableId);
+      localStorage.setItem('booked_customer_name', resName);
+      setBookedTableId(resTableId);
+      setBookedCustomerName(resName);
+      setCustName(resName);
+      setCustWhatsapp(resWhatsapp);
       setShowReserveModal(false);
       setResName("");
       setResWhatsapp("");
@@ -177,6 +229,8 @@ export const CustomerWebsite: React.FC = () => {
 
     try {
       const savedOrder = await submitOrder({
+        tableId: bookedTableId || undefined,
+        tableName: tables.find(t => t.id === bookedTableId)?.name || undefined,
         customerName: custName,
         whatsappNumber: custWhatsapp,
         items: cart.map(i => ({
@@ -198,9 +252,6 @@ export const CustomerWebsite: React.FC = () => {
       // Clear layout
       clearCart();
       setShowCart(false);
-      setCustName("");
-      setCustWhatsapp("");
-      setCustInstructions("");
       
       // Sweet alert toast fallback
       addNotification("Order registered in system kitchen! Preparing delicacies.", "success");
@@ -288,6 +339,36 @@ export const CustomerWebsite: React.FC = () => {
           </div>
         </div>
       </nav>
+
+      {/* Real-time Diners Booked/Seated Active Status sub-bar */}
+      {bookedTableId && (
+        <div className="bg-gradient-to-r from-teal-50 to-emerald-50 border-b border-emerald-100 py-3 px-4 sticky top-20 z-40 shadow-sm animate-in fade-in duration-200">
+          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-medium text-emerald-800">
+            <div className="flex items-center gap-2">
+              <span className="flex h-2 w-2 relative">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+              </span>
+              <span>
+                You are currently seated at <strong className="font-bold">{tables.find(t => t.id === bookedTableId)?.name || "Table"}</strong> (Booked by <strong>{bookedCustomerName}</strong>).
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-gray-400 text-[10px] uppercase font-mono font-bold tracking-wider mr-2">🔒 Waiter Pin Required to Release</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setReleaseModalCode("");
+                  setShowCustomerReleaseModal(true);
+                }}
+                className="cursor-pointer bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-xl shadow-sm text-[10px] transition-all"
+              >
+                Release Table
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Hero Block */}
       <header className="relative py-20 lg:py-32 px-4 overflow-hidden flex flex-col items-center justify-center text-center">
@@ -901,6 +982,105 @@ export const CustomerWebsite: React.FC = () => {
               </form>
             </div>
           )}
+        </div>
+      )}
+
+      {/* Waiter Authorization PIN Overlay Modal */}
+      {showCustomerReleaseModal && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-md z-[99999] flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-brand-border animate-in zoom-in-95 duration-200">
+            <div className="text-center mb-5">
+              <div className="w-12 h-12 bg-rose-50 rounded-2xl mx-auto flex items-center justify-center text-brand-primary mb-3 shadow-md">
+                <Lock className="w-6 h-6" />
+              </div>
+              <h3 className="font-serif text-lg font-bold text-gray-900 tracking-tight">
+                Waiter Release Authorization
+              </h3>
+              <p className="text-gray-500 text-xs mt-1">
+                A waiter passcode is required to release <strong>{tables.find(t => t.id === bookedTableId)?.name}</strong>.
+              </p>
+            </div>
+
+            <form onSubmit={handleCustomerReleaseConfirm} className="space-y-4">
+              <div>
+                <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 font-mono text-center">
+                  Enter 4-Digit Waiter Passcode
+                </label>
+                <input 
+                  type="password" 
+                  value={releaseModalCode}
+                  onChange={(e) => setReleaseModalCode(e.target.value)}
+                  placeholder="••••"
+                  maxLength={4}
+                  required
+                  autoFocus
+                  className="w-full bg-gray-50 border border-brand-border py-3 px-4 rounded-xl text-center text-xl font-bold tracking-widest text-gray-800 focus:outline-none focus:ring-2 focus:ring-brand-primary/20 animate-pulse"
+                />
+              </div>
+
+              {/* Digital PIN Pad interface for touch friendliness */}
+              <div className="grid grid-cols-3 gap-2 max-w-[240px] mx-auto py-2">
+                {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((num) => (
+                  <button
+                    key={num}
+                    type="button"
+                    onClick={() => {
+                      if (releaseModalCode.length < 4) {
+                        setReleaseModalCode(prev => prev + num);
+                      }
+                    }}
+                    className="w-12 h-12 rounded-full border border-gray-150 hover:bg-rose-50 active:scale-95 flex items-center justify-center font-bold text-gray-700 text-sm transition-all mx-auto cursor-pointer"
+                  >
+                    {num}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setReleaseModalCode("")}
+                  className="w-12 h-12 rounded-full border border-gray-150 hover:bg-gray-150 flex items-center justify-center font-bold text-red-600 text-xs transition-all mx-auto cursor-pointer"
+                >
+                  Clear
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (releaseModalCode.length < 4) {
+                      setReleaseModalCode(prev => prev + "0");
+                    }
+                  }}
+                  className="w-12 h-12 rounded-full border border-gray-150 hover:bg-rose-50 active:scale-95 flex items-center justify-center font-bold text-gray-700 text-sm transition-all mx-auto cursor-pointer"
+                >
+                  0
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReleaseModalCode(prev => prev.slice(0, -1))}
+                  className="w-12 h-12 rounded-full border border-gray-150 hover:bg-gray-150 flex items-center justify-center font-bold text-gray-600 text-[10px] transition-all mx-auto cursor-pointer"
+                >
+                  Back
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 pt-2">
+                <button 
+                  type="button"
+                  onClick={() => {
+                    setShowCustomerReleaseModal(false);
+                    setReleaseModalCode("");
+                  }}
+                  className="bg-gray-100 hover:bg-gray-200 text-gray-600 font-semibold py-2.5 rounded-xl text-xs transition-colors cursor-pointer"
+                >
+                  Dismiss
+                </button>
+                <button 
+                  type="submit"
+                  className="bg-gradient-brand text-white font-bold py-2.5 rounded-xl text-xs shadow-md cursor-pointer"
+                >
+                  Authorize PIN
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
     </div>

@@ -427,10 +427,25 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   const updateOrderStatus = async (orderId: string, status: Order['status']) => {
     try {
+      const orderToUpdate = orders.find(o => o.id === orderId);
       await updateDoc(doc(db, "orders", orderId), { status });
       addNotification(`Order status is now: ${status.toUpperCase()}`, 'info');
+
+      // Once customer leave after payment should release the table
+      if (status === 'paid' && orderToUpdate?.tableId) {
+        await releaseTable(orderToUpdate.tableId);
+      }
     } catch (e) {
+      const orderToUpdate = orders.find(o => o.id === orderId);
       setOrders(prev => prev.map(o => o.id === orderId ? { ...o, status } : o));
+      if (status === 'paid' && orderToUpdate?.tableId) {
+        const clearedTable: Table = {
+          id: orderToUpdate.tableId,
+          name: tables.find(t => t.id === orderToUpdate.tableId)?.name || "Table",
+          status: 'available'
+        };
+        setTables(prev => prev.map(t => t.id === orderToUpdate.tableId ? clearedTable : t));
+      }
       handleFirestoreError(e, OperationType.UPDATE, `orders/${orderId}`);
     }
   };
