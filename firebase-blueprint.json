@@ -1,0 +1,114 @@
+{
+  "entities": {
+    "FoodCategory": {
+      "title": "FoodCategory",
+      "description": "Represents the menu category of food items.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "slug": { "type": "string" },
+        "order": { "type": "integer" }
+      },
+      "required": ["id", "name", "slug", "order"]
+    },
+    "FoodItem": {
+      "title": "FoodItem",
+      "description": "A single delicious food menu item.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "isVeg": { "type": "boolean" },
+        "description": { "type": "string" },
+        "price": { "type": "number" },
+        "preparationTime": { "type": "integer" },
+        "image": { "type": "string" },
+        "isAvailable": { "type": "boolean" },
+        "isPopular": { "type": "boolean" },
+        "isSpecial": { "type": "boolean" },
+        "rating": { "type": "number" }
+      },
+      "required": ["id", "name", "category", "isVeg", "description", "price", "preparationTime", "image", "isAvailable"]
+    },
+    "Table": {
+      "title": "Table",
+      "description": "A physical dining table inside the restaurant.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "status": { "type": "string" },
+        "currentBill": { "type": "number" },
+        "customerName": { "type": "string" },
+        "whatsappNumber": { "type": "string" },
+        "persons": { "type": "integer" },
+        "notes": { "type": "string" },
+        "timeStarted": { "type": "string" }
+      },
+      "required": ["id", "name", "status"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "An order containing list of food items generated from tables or online.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "tableId": { "type": "string" },
+        "tableName": { "type": "string" },
+        "customerName": { "type": "string" },
+        "whatsappNumber": { "type": "string" },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "discount": { "type": "number" },
+        "gst": { "type": "number" },
+        "serviceCharge": { "type": "number" },
+        "grandTotal": { "type": "number" },
+        "status": { "type": "string" },
+        "paymentMethod": { "type": "string" },
+        "splitDetails": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "waiterName": { "type": "string" }
+      },
+      "required": ["id", "items", "subtotal", "discount", "gst", "serviceCharge", "grandTotal", "status", "createdAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Stored records of high-value diners tracked by WhatsApp number.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "whatsappNumber": { "type": "string" },
+        "visitCount": { "type": "integer" },
+        "lifetimeSpend": { "type": "number" },
+        "favouriteItems": { "type": "array" },
+        "previousBills": { "type": "array" }
+      },
+      "required": ["id", "name", "whatsappNumber", "visitCount", "lifetimeSpend"]
+    }
+  },
+  "firestore": {
+    "/foodCategories/{categoryId}": {
+      "schema": "FoodCategory",
+      "description": "Menu categories configuration."
+    },
+    "/foodItems/{itemId}": {
+      "schema": "FoodItem",
+      "description": "Restaurant menu food list."
+    },
+    "/tables/{tableId}": {
+      "schema": "Table",
+      "description": "POS restaurant physical layout of serving tables."
+    },
+    "/orders/{orderId}": {
+      "schema": "Order",
+      "description": "Live and archived food service guest transactions."
+    },
+    "/customers/{customerId}": {
+      "schema": "Customer",
+      "description": "Loyalty index connecting visits and menu interests."
+    }
+  }
+}

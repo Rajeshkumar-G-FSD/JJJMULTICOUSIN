@@ -1,0 +1,6 @@
+{
+  "name": "JJ Restaurant & POS System",
+  "description": "Premium customer website, real-time waiter POS tablet dashboard, and extensive enterprise admin analytics dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
